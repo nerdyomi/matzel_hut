@@ -1,6 +1,7 @@
 // Admin dashboard screen
 import 'package:flutter/material.dart';
 import 'admin_add_puzzle.dart';
+import 'admin_contest.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
   const AdminDashboardScreen({super.key});
@@ -54,8 +55,9 @@ class AdminDashboardScreen extends StatelessWidget {
               subtitle: 'Manage contests (Coming Soon)',
               color: Colors.orange,
               onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Contest feature coming soon!')),
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AdminContestScreen()),
                 );
               },
             ),

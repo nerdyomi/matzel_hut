@@ -1,7 +1,8 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/riddle.dart';
-import '../data/fake_db.dart';
+import '../services/user_service.dart';
 
 class PracticeAttemptScreen extends StatefulWidget {
   final Riddle riddle;
@@ -14,14 +15,29 @@ class PracticeAttemptScreen extends StatefulWidget {
 class _PracticeAttemptScreenState extends State<PracticeAttemptScreen> {
   int? _selected;
   bool? _isCorrect;
+  final _auth = FirebaseAuth.instance;
+  final _userService = UserService();
 
-  void _check(int index) {
+  Future<void> _check(int index) async {
     if (_selected != null) return;
     setState(() {
       _selected = index;
       _isCorrect = index == widget.riddle.correctIndex;
-      FakeDB.recordAttempt(_isCorrect!);
     });
+
+    // Update stats in Firestore for the current user
+    try {
+      final uid = _auth.currentUser?.uid;
+      if (uid != null) {
+        await _userService.incrementStats(uid, _isCorrect!);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update stats: ${e.toString()}')),
+        );
+      }
+    }
   }
 
   @override

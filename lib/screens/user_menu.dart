@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'practice_list.dart';
 import 'profile.dart';
+import 'user_contest.dart';
 
 class UserMenuScreen extends StatelessWidget {
   const UserMenuScreen({super.key});
@@ -39,23 +40,12 @@ class UserMenuScreen extends StatelessWidget {
                     elevation: 2,
                     child: ListTile(
                       leading: const Icon(Icons.emoji_events, color: Colors.orange),
-                      title: const Text('Join Contest'),
+                      title: const Text('Contest'),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        showDialog(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: const Text('Coming Soon'),
-                            content: const Text('Contest feature will be available in a future update.'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: const Text('OK'),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const UserContestScreen()),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),

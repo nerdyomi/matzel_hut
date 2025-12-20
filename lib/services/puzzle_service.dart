@@ -27,14 +27,15 @@ class PuzzleService {
         .toList();
   }
 
-  // Add a new puzzle
-  Future<void> addPuzzle(String question, List<String> options, int correctIndex) async {
-    await _firestore.collection(_collection).add({
+  // Add a new puzzle, returning the created document id
+  Future<String> addPuzzle(String question, List<String> options, int correctIndex) async {
+    final docRef = await _firestore.collection(_collection).add({
       'question': question,
       'options': options,
       'correctIndex': correctIndex,
       'createdAt': FieldValue.serverTimestamp(),
     });
+    return docRef.id;
   }
 
   // Delete a puzzle

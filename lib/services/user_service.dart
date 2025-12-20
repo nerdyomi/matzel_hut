@@ -37,11 +37,35 @@ class UserService {
     return await _firestore.collection('users').doc(uid).get();
   }
 
+  // Stream user document (for live profile updates)
+  Stream<Map<String, dynamic>?> userDocStream(String uid) {
+    return _firestore
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .map((snap) => snap.data());
+  }
+
   // Update user stats
   Future<void> updateStats(String uid, int attemptedCount, int correctCount) async {
     await _firestore.collection('users').doc(uid).update({
       'attemptedCount': attemptedCount,
       'correctCount': correctCount,
+    });
+  }
+
+  // Increment stats safely in Firestore
+  Future<void> incrementStats(String uid, bool correct) async {
+    await _firestore.collection('users').doc(uid).update({
+      'attemptedCount': FieldValue.increment(1),
+      'correctCount': FieldValue.increment(correct ? 1 : 0),
+    });
+  }
+
+  // Increment contest count on registration
+  Future<void> incrementContestCount(String uid) async {
+    await _firestore.collection('users').doc(uid).update({
+      'contestCount': FieldValue.increment(1),
     });
   }
 }
