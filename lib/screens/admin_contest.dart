@@ -113,6 +113,103 @@ class _AdminContestScreenState extends State<AdminContestScreen> {
     );
   }
 
+  Future<void> _showEditPuzzleDialog(BuildContext context, Riddle puzzle) async {
+    final qCtrl = TextEditingController(text: puzzle.question);
+    final o1 = TextEditingController(text: puzzle.options[0]);
+    final o2 = TextEditingController(text: puzzle.options[1]);
+    final o3 = TextEditingController(text: puzzle.options[2]);
+    final o4 = TextEditingController(text: puzzle.options[3]);
+    int correctIndex = puzzle.correctIndex;
+
+    await showDialog<void>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Edit Puzzle'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: qCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Question',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ...[o1, o2, o3, o4].asMap().entries.map((e) {
+                  final idx = e.key;
+                  final ctrl = e.value;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: TextField(
+                      controller: ctrl,
+                      decoration: InputDecoration(
+                        labelText: 'Option ${idx + 1}',
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  );
+                }).toList(),
+                DropdownButtonFormField<int>(
+                  value: correctIndex,
+                  decoration: const InputDecoration(
+                    labelText: 'Correct Option',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 0, child: Text('Option 1')),
+                    DropdownMenuItem(value: 1, child: Text('Option 2')),
+                    DropdownMenuItem(value: 2, child: Text('Option 3')),
+                    DropdownMenuItem(value: 3, child: Text('Option 4')),
+                  ],
+                  onChanged: (v) => setState(() => correctIndex = v ?? 0),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if ([qCtrl, o1, o2, o3, o4].any((c) => c.text.isEmpty)) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Fill all fields')),
+                  );
+                  return;
+                }
+                try {
+                  await _puzzleService.updatePuzzle(
+                    puzzle.id,
+                    qCtrl.text,
+                    [o1.text, o2.text, o3.text, o4.text],
+                    correctIndex,
+                  );
+                  if (context.mounted) {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Puzzle updated')),
+                    );
+                  }
+                } catch (e) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error: ${e.toString()}')),
+                  );
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showCreateDialog() async {
     final nameCtrl = TextEditingController(text: 'Math Contest');
     DateTime? startTime;
@@ -143,7 +240,9 @@ class _AdminContestScreenState extends State<AdminContestScreen> {
                         label: Text(
                           startTime == null
                               ? 'Pick Start Time'
-                              : startTime.toString(),
+                              : ('${startTime!.toLocal()}'.split('.').first),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         onPressed: () async {
                           final now = DateTime.now();
@@ -203,7 +302,12 @@ class _AdminContestScreenState extends State<AdminContestScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Select $count puzzles:'),
+                    Expanded(
+                      child: Text(
+                        'Select $count puzzles:',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                     TextButton.icon(
                       icon: const Icon(Icons.add),
                       label: const Text('New Puzzle'),
@@ -223,25 +327,45 @@ class _AdminContestScreenState extends State<AdminContestScreen> {
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
-                  width: 400,
                   height: 220,
                   child: ListView.builder(
                     itemCount: puzzles.length,
                     itemBuilder: (context, i) {
                       final r = puzzles[i];
                       final isSelected = selected.contains(r.id);
-                      return CheckboxListTile(
-                        title: Text(r.question, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        value: isSelected,
-                        onChanged: (b) {
-                          setState(() {
-                            if (b == true) {
-                              if (selected.length < count) selected.add(r.id);
-                            } else {
-                              selected.remove(r.id);
-                            }
-                          });
-                        },
+                      return Row(
+                        children: [
+                          Checkbox(
+                            value: isSelected,
+                            onChanged: (b) {
+                              setState(() {
+                                if (b == true) {
+                                  if (selected.length < count) selected.add(r.id);
+                                } else {
+                                  selected.remove(r.id);
+                                }
+                              });
+                            },
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => _showEditPuzzleDialog(context, r),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                  r.question,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.edit, color: Colors.blueGrey),
+                            tooltip: 'Edit',
+                            onPressed: () => _showEditPuzzleDialog(context, r),
+                          ),
+                        ],
                       );
                     },
                   ),
@@ -295,7 +419,11 @@ class _AdminContestScreenState extends State<AdminContestScreen> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: const Text('Manage Contests')),
+      backgroundColor: Colors.grey[100],
+      appBar: AppBar(
+        title: const Text('Manage Contests'),
+        centerTitle: true,
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showCreateDialog,
         icon: const Icon(Icons.add),

@@ -15,6 +15,105 @@ class _AdminPuzzleManagementScreenState
     extends State<AdminPuzzleManagementScreen> {
   final _puzzleService = PuzzleService();
 
+  Future<void> _showEditPuzzleDialog(Riddle puzzle) async {
+    final q = TextEditingController(text: puzzle.question);
+    final o1 = TextEditingController(text: puzzle.options[0]);
+    final o2 = TextEditingController(text: puzzle.options[1]);
+    final o3 = TextEditingController(text: puzzle.options[2]);
+    final o4 = TextEditingController(text: puzzle.options[3]);
+    int correctIndex = puzzle.correctIndex;
+
+    await showDialog<void>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Edit Puzzle'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: q,
+                  decoration: const InputDecoration(
+                    labelText: 'Question',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 3,
+                ),
+                const SizedBox(height: 12),
+                ...[o1, o2, o3, o4].asMap().entries.map((e) {
+                  final idx = e.key;
+                  final ctrl = e.value;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: TextField(
+                      controller: ctrl,
+                      decoration: InputDecoration(
+                        labelText: 'Option ${idx + 1}',
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  );
+                }).toList(),
+                DropdownButtonFormField<int>(
+                  value: correctIndex,
+                  decoration: const InputDecoration(
+                    labelText: 'Correct Answer',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 0, child: Text('Option 1')),
+                    DropdownMenuItem(value: 1, child: Text('Option 2')),
+                    DropdownMenuItem(value: 2, child: Text('Option 3')),
+                    DropdownMenuItem(value: 3, child: Text('Option 4')),
+                  ],
+                  onChanged: (v) => setState(() => correctIndex = v ?? 0),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if ([q, o1, o2, o3, o4].any((c) => c.text.isEmpty)) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Please fill all fields')),
+                  );
+                  return;
+                }
+                try {
+                  await _puzzleService.updatePuzzle(
+                    puzzle.id,
+                    q.text,
+                    [o1.text, o2.text, o3.text, o4.text],
+                    correctIndex,
+                  );
+                  if (mounted) {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Puzzle updated successfully!')),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error: ${e.toString()}')),
+                    );
+                  }
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showAddPuzzleDialog() {
     final questionController = TextEditingController();
     final option1Controller = TextEditingController();
@@ -183,8 +282,10 @@ class _AdminPuzzleManagementScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text('Manage Puzzles'),
+        centerTitle: true,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddPuzzleDialog,
@@ -255,9 +356,19 @@ class _AdminPuzzleManagementScreenState
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.red),
-                    onPressed: () => _deletePuzzle(puzzle.id, puzzle.question),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit, color: Colors.blueGrey),
+                        tooltip: 'Edit',
+                        onPressed: () => _showEditPuzzleDialog(puzzle),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () => _deletePuzzle(puzzle.id, puzzle.question),
+                      ),
+                    ],
                   ),
                   children: [
                     Padding(
@@ -273,7 +384,10 @@ class _AdminPuzzleManagementScreenState
                                 ?.copyWith(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 8),
-                          Text(puzzle.question),
+                          GestureDetector(
+                            onTap: () => _showEditPuzzleDialog(puzzle),
+                            child: Text(puzzle.question),
+                          ),
                           const SizedBox(height: 16),
                           Text(
                             'Options:',
