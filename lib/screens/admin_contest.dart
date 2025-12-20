@@ -421,60 +421,152 @@ class _AdminContestScreenState extends State<AdminContestScreen> {
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        title: const Text('Manage Contests'),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
         centerTitle: true,
+        foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
+        titleTextStyle: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.4,
+          fontSize: 20,
+          shadows: [Shadow(color: Colors.black38, blurRadius: 4)],
+        ),
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Colors.indigo.shade700, Colors.blue.shade700],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.18),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.dashboard_customize, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 10),
+            const Text('Manage Contests'),
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showCreateDialog,
         icon: const Icon(Icons.add),
         label: const Text('New Contest'),
       ),
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance.collection('contests').orderBy('startTime').snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final docs = snapshot.data?.docs ?? [];
-          if (docs.isEmpty) {
-            return const Center(child: Text('No contests yet'));
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: docs.length,
-            itemBuilder: (context, i) {
-              final d = docs[i].data();
-              final id = docs[i].id;
-              final name = d['name'] ?? 'Contest';
-              final start = (d['startTime'] as Timestamp).toDate();
-              final end = (d['endTime'] as Timestamp).toDate();
-              final duration = d['durationMinutes'];
-              final puzzles = (d['puzzleIds'] as List).length;
-              final status = now.isBefore(start)
-                  ? 'Upcoming'
-                  : now.isAfter(end)
-                      ? 'Finished'
-                      : 'Active';
-              return Card(
-                child: ListTile(
-                  title: Text(name),
-                  subtitle: Text('Start: $start  |  Duration: $duration min  |  Puzzles: $puzzles  |  Status: $status'),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.red),
-                    onPressed: () async {
-                      await _contestService.deleteContest(id);
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Contest deleted')),
-                        );
-                      }
-                    },
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.indigo.shade50, Colors.blue.shade50],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('contests').orderBy('startTime').snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final docs = snapshot.data?.docs ?? [];
+            if (docs.isEmpty) {
+              return const Center(child: Text('No contests yet'));
+            }
+            return ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: docs.length,
+              itemBuilder: (context, i) {
+                final d = docs[i].data();
+                final id = docs[i].id;
+                final name = d['name'] ?? 'Contest';
+                final start = (d['startTime'] as Timestamp).toDate();
+                final end = (d['endTime'] as Timestamp).toDate();
+                final duration = d['durationMinutes'];
+                final puzzles = (d['puzzleIds'] as List).length;
+                final status = now.isBefore(start)
+                    ? 'Upcoming'
+                    : now.isAfter(end)
+                        ? 'Finished'
+                        : 'Active';
+                final Color statusColor = status == 'Active'
+                    ? Colors.green
+                    : status == 'Upcoming'
+                        ? Colors.orange
+                        : Colors.blueGrey;
+                return Card(
+                  elevation: 3,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: LinearGradient(
+                        colors: [Colors.blue.withOpacity(0.04), Colors.transparent],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(16),
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              name,
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: statusColor.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              status,
+                              style: TextStyle(color: statusColor, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Starts: ${start.toLocal()}'.split('.').first),
+                            Text('Duration: $duration min   •   Puzzles: $puzzles'),
+                          ],
+                        ),
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () async {
+                          await _contestService.deleteContest(id);
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Contest deleted')),
+                            );
+                          }
+                        },
+                      ),
+                      onTap: () {},
+                    ),
                   ),
-                ),
-              );
-            },
-          );
-        },
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

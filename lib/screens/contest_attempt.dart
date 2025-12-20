@@ -87,7 +87,41 @@ class _ContestAttemptScreenState extends State<ContestAttemptScreen> {
     final r = _puzzles[_index];
     final progress = (_index + 1) / _puzzles.length;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.contest.name)),
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        centerTitle: true,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Colors.indigo.shade500, Colors.blue.shade500],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.psychology_alt, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              widget.contest.name,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.4,
+              ),
+            ),
+          ],
+        ),
+      ),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -104,44 +138,125 @@ class _ContestAttemptScreenState extends State<ContestAttemptScreen> {
               children: [
                 Row(
                   children: [
-                    Text('Question ${_index + 1}/${_puzzles.length}', style: Theme.of(context).textTheme.titleMedium),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.indigo.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'Question ${_index + 1} of ${_puzzles.length}',
+                        style: TextStyle(
+                          color: Colors.indigo[800],
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                     const Spacer(),
-                    Text('${widget.contest.durationMinutes} min', style: TextStyle(color: Colors.grey[700])),
+                    Row(
+                      children: [
+                        const Icon(Icons.timer, size: 18, color: Colors.indigo),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${widget.contest.durationMinutes} min',
+                          style: TextStyle(color: Colors.grey[700], fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   child: LinearProgressIndicator(
                     value: progress,
-                    minHeight: 8,
-                    backgroundColor: Colors.grey.shade200,
+                    minHeight: 10,
+                    backgroundColor: Colors.indigo.withOpacity(0.08),
                     color: Colors.indigo,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 Card(
-                  elevation: 3,
+                  elevation: 4,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Text(r.question, style: Theme.of(context).textTheme.titleLarge),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: LinearGradient(
+                        colors: [Colors.indigo.withOpacity(0.05), Colors.blue.withOpacity(0.02)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Text(
+                        r.question,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 18),
                 ...List.generate(4, (i) => Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: FilledButton.tonal(
-                        style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                          backgroundColor: Colors.white,
+                          foregroundColor: Colors.indigo,
+                          side: BorderSide(color: Colors.indigo.withOpacity(0.15)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
                         onPressed: () => _answer(i),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(r.options[i]),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.indigo.withOpacity(0.08),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                String.fromCharCode(65 + i),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.indigo,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                r.options[i],
+                                style: const TextStyle(fontSize: 16, color: Colors.black87),
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right, color: Colors.indigo),
+                          ],
                         ),
                       ),
                     )),
                 const Spacer(),
-                Text('Select your answer to move ahead.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey[700])),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.indigo.withOpacity(0.06),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.lightbulb_outline, color: Colors.indigo),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Select an option to proceed. Answers auto-submit when you finish.',
+                          style: TextStyle(color: Colors.grey[800]),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
